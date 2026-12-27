@@ -1,5 +1,11 @@
 {
-  "karats": [21],
-  "currencies": ["USD"],
+  "karats": [
+    24,
+    21,
+    18
+  ],
+  "currencies": [
+    "USD"
+  ],
   "targets": []
 }
