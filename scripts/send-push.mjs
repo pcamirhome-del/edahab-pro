@@ -1,6 +1,7 @@
 /* إرسال إشعارات Push عند تحرك سعر عيار 21 — يعمل من GitHub Actions كل 10 دقائق.
    الاشتراك والمفتاح الخاص في أسرار GitHub، ولا يظهران في المستودع أبداً. */
-import webpush from 'web-push';
+import { createRequire } from 'node:module';
+const webpush = createRequire(import.meta.url)('web-push');
 import fs from 'node:fs';
 
 const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, PUSH_SUBSCRIPTIONS, PUSH_TEST } = process.env;
