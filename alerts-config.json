@@ -1,4 +1,5 @@
 {
-  "changeThreshold": 5,
+  "karats": [21],
+  "currencies": ["USD"],
   "targets": []
 }

@@ -68,6 +68,36 @@ export const PortfolioTracker: React.FC<PortfolioTrackerProps> = ({
   const [pushCode, setPushCode] = useState('');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMsg, setPushMsg] = useState('');
+  const [notifyKarats, setNotifyKarats] = useState<number[]>(() => {
+    try { return JSON.parse(localStorage.getItem('edahab_notify_karats') || '[21]'); } catch { return [21]; }
+  });
+  const [notifyCurrencies, setNotifyCurrencies] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('edahab_notify_currencies') || '["USD"]'); } catch { return ['USD']; }
+  });
+  const [settingsCode, setSettingsCode] = useState('');
+
+  const toggleKarat = (k: number) => {
+    setNotifyKarats((prev) => {
+      const next = prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k].sort((a, b) => b - a);
+      localStorage.setItem('edahab_notify_karats', JSON.stringify(next));
+      return next;
+    });
+    setSettingsCode('');
+  };
+  const toggleCurrency = (c: string) => {
+    setNotifyCurrencies((prev) => {
+      const next = prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c];
+      localStorage.setItem('edahab_notify_currencies', JSON.stringify(next));
+      return next;
+    });
+    setSettingsCode('');
+  };
+  const makeSettingsCode = () => {
+    const code = btoa(JSON.stringify({ karats: notifyKarats, currencies: notifyCurrencies }));
+    setSettingsCode(code);
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setPushMsg('اتنسخ كود الإعدادات ✅ ابعه لصاحب التطبيق عشان يفعّل اختياراتك.');
+  };
 
   useEffect(() => {
     getPushState()
@@ -625,6 +655,38 @@ export const PortfolioTracker: React.FC<PortfolioTrackerProps> = ({
               <span>{pushBusy ? 'جاري التفعيل…' : 'تفعيل إشعارات Push'}</span>
             </button>
           )}
+
+          <div className="space-y-2 rounded-lg border border-[#2E2E2E] bg-[#1E1E1E] p-3">
+            <h5 className="text-xs font-bold text-[#DFC798]">⚙️ إعدادات الإشعارات اللحظية</h5>
+            <p className="text-xs text-[#BDBDBD]">أي تغيّر في اللي تختاره يوصلك إشعار فوراً:</p>
+            <p className="text-xs font-bold text-white">أعيرة الذهب:</p>
+            <div className="flex flex-wrap gap-2">
+              {[24, 22, 21, 18, 14].map((k) => (
+                <label key={k} className="inline-flex items-center gap-1.5 min-h-[40px] rounded-lg border border-[#2E2E2E] px-2.5 text-xs font-bold text-white cursor-pointer">
+                  <input type="checkbox" checked={notifyKarats.includes(k)} onChange={() => toggleKarat(k)} className="h-4 w-4 accent-[#DFC798]" />
+                  عيار {k}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs font-bold text-white">العملات (السعر الرسمي):</p>
+            <div className="flex flex-wrap gap-2">
+              {([['USD','الدولار'],['EUR','اليورو'],['SAR','الريال السعودي'],['AED','الدرهم'],['GBP','الإسترليني'],['KWD','الكويتي'],['QAR','القطري']] as [string,string][]).map(([code, ar]) => (
+                <label key={code} className="inline-flex items-center gap-1.5 min-h-[40px] rounded-lg border border-[#2E2E2E] px-2.5 text-xs font-bold text-white cursor-pointer">
+                  <input type="checkbox" checked={notifyCurrencies.includes(code)} onChange={() => toggleCurrency(code)} className="h-4 w-4 accent-[#DFC798]" />
+                  {ar}
+                </label>
+              ))}
+            </div>
+            <button type="button" onClick={makeSettingsCode} className="w-full min-h-[44px] rounded-xl border border-[#DFC798] bg-[#DFC798]/15 text-sm font-bold text-[#DFC798]">
+              نسخ كود الإعدادات وتفعيل اختياراتي
+            </button>
+            {settingsCode && (
+              <textarea readOnly value={settingsCode} rows={2} dir="ltr" aria-label="كود إعدادات الإشعارات"
+                className="w-full rounded-lg border border-[#2E2E2E] bg-[#141414] p-2 text-[10px] text-[#BDBDBD] break-all"
+                onFocus={(e) => e.target.select()} />
+            )}
+          </div>
+
           {pushMsg && <p className="text-xs text-[#E5E5E5] leading-relaxed">{pushMsg}</p>}
           {pushState === 'subscribed' && pushCode && (
             <div className="space-y-2">
