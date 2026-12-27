@@ -10,6 +10,13 @@ export interface AppUpdateEntry {
  */
 export const APP_UPDATES: AppUpdateEntry[] = [
   {
+    version: '2.1.0',
+    date: '2026-12-27',
+    items: [
+      '📲 إشعارات Push على الشاشة الرئيسية: فعّلها من محفظتي ومنبّه الأسعار، ويوصلك إشعار عند تحرك سعر عيار 21 حتى والتطبيق مقفول تماماً',
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-27',
     items: [

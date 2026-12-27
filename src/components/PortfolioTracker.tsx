@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BellRing,
@@ -21,6 +21,12 @@ import type {
 import { playGoldAlertChime } from '../utils/audioAlert.ts';
 import { formatCurrencyValue } from '../utils/formatters.ts';
 import { triggerHaptic } from '../utils/haptics.ts';
+import {
+  getPushState,
+  subscribeToPush,
+  subscriptionCode,
+  type PushState,
+} from '../services/pushService.ts';
 
 interface PortfolioTrackerProps {
   data: MarketDataSnapshot;
@@ -58,6 +64,35 @@ export const PortfolioTracker: React.FC<PortfolioTrackerProps> = ({
   );
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [browserNotifyEnabled, setBrowserNotifyEnabled] = useState(false);
+  const [pushState, setPushState] = useState<PushState>('idle');
+  const [pushCode, setPushCode] = useState('');
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMsg, setPushMsg] = useState('');
+
+  useEffect(() => {
+    getPushState()
+      .then(({ state, subscription }) => {
+        setPushState(state);
+        if (subscription) setPushCode(subscriptionCode(subscription));
+      })
+      .catch(() => setPushState('unsupported'));
+  }, []);
+
+  const handleEnablePush = async () => {
+    setPushBusy(true);
+    setPushMsg('');
+    try {
+      const sub = await subscribeToPush();
+      setPushState('subscribed');
+      setPushCode(subscriptionCode(sub));
+      setPushMsg('تم الاشتراك بنجاح ✅ انسخ الكود اللي تحت وابعه لصاحب التطبيق عشان يفعّل الإرسال لجهازك.');
+    } catch {
+      setPushMsg('لم يتم تفعيل الإشعارات. اسمح بالإشعارات من إعدادات المتصفح وحاول تاني.');
+      getPushState().then(({ state }) => setPushState(state)).catch(() => {});
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const getCurrentBuyRate = (k: PortfolioKarat): number => {
     switch (k) {
@@ -564,6 +599,58 @@ export const PortfolioTracker: React.FC<PortfolioTrackerProps> = ({
             <span>تفعيل منبه السعر</span>
           </button>
         </form>
+
+
+        {/* Push notifications on home screen */}
+        <div className="pt-3 border-t border-[#2E2E2E] space-y-2">
+          <h4 className="text-xs font-bold text-[#DFC798]">📲 إشعارات Push على الشاشة الرئيسية</h4>
+          <p className="text-xs text-[#BDBDBD] leading-relaxed">
+            فعّلها ويوصلك إشعار على شاشة هاتفك عند تحرك سعر عيار 21، حتى والتطبيق مقفول تماماً.
+            على آيفون لازم تثبّت التطبيق على الشاشة الرئيسية الأول.
+          </p>
+          {pushState === 'unsupported' && (
+            <p className="text-xs text-[#E5E5E5]">المتصفح ده لا يدعم إشعارات Push. افتح التطبيق من كروم على أندرويد أو ثبّته على الشاشة الرئيسية.</p>
+          )}
+          {pushState === 'denied' && (
+            <p className="text-xs text-[#E5E5E5]">الإشعارات مرفوضة من إعدادات المتصفح. اسمح بيها من إعدادات الموقع وحاول تاني.</p>
+          )}
+          {pushState !== 'subscribed' && pushState !== 'unsupported' && (
+            <button
+              type="button"
+              onClick={handleEnablePush}
+              disabled={pushBusy}
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#DFC798] text-sm font-extrabold text-[#1A1A1A] hover:bg-[#C8A96A] transition disabled:opacity-60"
+            >
+              <BellRing className="h-4 w-4" />
+              <span>{pushBusy ? 'جاري التفعيل…' : 'تفعيل إشعارات Push'}</span>
+            </button>
+          )}
+          {pushMsg && <p className="text-xs text-[#E5E5E5] leading-relaxed">{pushMsg}</p>}
+          {pushState === 'subscribed' && pushCode && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-emerald-400">✅ الإشعارات مفعّلة على الجهاز ده</p>
+              <textarea
+                readOnly
+                value={pushCode}
+                rows={3}
+                dir="ltr"
+                aria-label="كود اشتراك الإشعارات"
+                className="w-full rounded-lg border border-[#2E2E2E] bg-[#1E1E1E] p-2 text-[10px] text-[#BDBDBD] break-all"
+                onFocus={(e) => e.target.select()}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(pushCode).catch(() => {});
+                  setPushMsg('اتنسخ الكود ✅ ابعه لصاحب التطبيق في رسالة واحدة.');
+                }}
+                className="w-full min-h-[44px] rounded-xl border border-[#DFC798] bg-[#DFC798]/15 text-sm font-bold text-[#DFC798]"
+              >
+                نسخ كود الاشتراك
+              </button>
+            </div>
+          )}
+        </div>
 
         {alerts.length > 0 && (
           <div className="pt-2 border-t border-[#2E2E2E] space-y-2">

@@ -1,0 +1,41 @@
+name: إشعارات Push لأسعار الذهب
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "إرسال إشعار تجريبي"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: استرجاع آخر سعر مرسل
+        uses: actions/cache/restore@v4
+        with:
+          path: .push-state.json
+          key: push-state-${{ github.run_id }}
+          restore-keys: push-state-
+      - name: فحص السعر وإرسال الإشعار عند التحرك
+        run: node scripts/send-push.mjs
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTIONS: ${{ secrets.PUSH_SUBSCRIPTIONS }}
+          PUSH_TEST: ${{ inputs.test }}
+      - name: حفظ آخر سعر
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .push-state.json
+          key: push-state-${{ github.run_id }}
