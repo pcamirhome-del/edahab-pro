@@ -16,7 +16,7 @@ export const PWAInstallBanner: React.FC = () => {
       <div
         role="region"
         aria-label="تثبيت تطبيق eDahab"
-        className="fixed bottom-24 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-sm z-30 rounded-2xl border border-[#DFC798]/50 bg-[#1E1E1E]/95 backdrop-blur-md p-3.5 shadow-2xl"
+        className="mx-3 mb-3 rounded-2xl border border-[#DFC798]/50 bg-[#1E1E1E]/95 p-3.5 shadow-2xl"
       >
         <div className="flex items-start gap-3">
           <img
