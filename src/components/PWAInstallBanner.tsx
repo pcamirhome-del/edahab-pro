@@ -20,7 +20,7 @@ export const PWAInstallBanner: React.FC = () => {
       >
         <div className="flex items-start gap-3">
           <img
-            src="/pwa-192x192.png"
+            src={`${import.meta.env.BASE_URL}pwa-192x192.png`}
             alt="eDahab"
             className="h-10 w-10 rounded-xl border border-[#DFC798]/40 shrink-0"
           />
